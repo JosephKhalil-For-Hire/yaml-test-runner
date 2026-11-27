@@ -1,0 +1,51 @@
+# Example suite: drives examples/inventory_cli.py through its command line.
+# Run:  pytest examples --yaml-report report.html
+suite: Inventory CLI
+vars:
+  cli: ${python} inventory_cli.py
+
+tests:
+  - name: adding stock creates the item
+    steps:
+      - name: start clean
+        run: ${python} -c "import os; os.path.exists('inventory.json') and os.remove('inventory.json')"
+      - name: add 5 mugs
+        run: ${cli} add MUG-01 5
+        expect: {stdout_contains: "MUG-01: 5"}
+      - name: show the count
+        run: ${cli} show MUG-01
+        expect: {stdout_matches: "^MUG-01: 5$"}
+
+  - name: cannot remove more than is in stock
+    steps:
+      - name: try to remove 99
+        run: ${cli} remove MUG-01 99
+        expect: {exit_code: 1, stderr_contains: "only 5 of MUG-01 in stock"}
+      - name: count is unchanged
+        run: ${cli} show MUG-01
+        expect: {stdout_contains: "MUG-01: 5"}
+
+  - name: rejects bad quantities
+    steps:
+      - name: zero
+        run: ${cli} add MUG-01 0
+        expect: {exit_code: 2, stderr_contains: "positive qty"}
+      - name: not a number
+        run: ${cli} add MUG-01 lots
+        expect: {exit_code: 2}
+
+  - name: unknown item is an error
+    steps:
+      - run: ${cli} show NOPE-99
+        expect: {exit_code: 1, stderr_contains: "unknown sku"}
+
+  - name: export writes a CSV file
+    steps:
+      - name: export
+        run: ${cli} export stock.csv
+        expect: {stdout_contains: "exported 1 items"}
+      - name: file has a header and the row
+        file: stock.csv
+        expect: {exists: true, contains: "MUG-01,5"}
+      - name: clean up
+        run: ${python} -c "import os; os.remove('stock.csv'); os.remove('inventory.json')"

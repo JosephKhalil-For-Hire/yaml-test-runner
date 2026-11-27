@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yaml-test-runner"
+version = "0.1.0"
+description = "Write test cases as YAML or JSON steps; run them with pytest; get an HTML report."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["pytest>=8", "pyyaml>=6"]
+
+[project.entry-points.pytest11]
+yamlrunner = "yamlrunner.plugin"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -p pytester"
